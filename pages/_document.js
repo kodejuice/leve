@@ -1,4 +1,3 @@
-import Script from "next/script";
 import Document, { Html, Head, Main, NextScript } from "next/document";
 
 class MyDocument extends Document {
@@ -58,13 +57,6 @@ class MyDocument extends Document {
         <body className="body">
           <Main />
           <NextScript />
-
-          {/* FastComments */}
-          <Script
-            strategy="beforeInteractive"
-            src="https://cdn.fastcomments.com/js/embed-v2.min.js"
-          />
-          <script src="https://cdn.fastcomments.com/js/widget-comment-count.min.js" />
         </body>
       </Html>
     );

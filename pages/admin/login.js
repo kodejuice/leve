@@ -117,6 +117,20 @@ function LoginPage() {
   );
 }
 
+function getSafeRedirectPath(rdr) {
+  if (typeof rdr !== "string") return "/admin/list";
+  const trimmed = rdr.trim();
+  // Allow only relative same-origin paths (block //evil.com, /\evil.com, http://...)
+  if (
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.startsWith("/\\")
+  ) {
+    return "/admin/list";
+  }
+  return trimmed;
+}
+
 async function Login(ev, pwd, beginAuth) {
   ev.preventDefault();
 
@@ -134,15 +148,21 @@ async function Login(ev, pwd, beginAuth) {
     });
     const json = await res.json();
 
-    if (json.success !== true) {
+    if (res.status === 429) {
+      alert(json.msg || "Too many login attempts. Please try again later.");
+    } else if (json.success !== true) {
       alert("Invalid password.");
     } else {
       setCookie(null, "__token", json.token, {
         path: "/",
         maxAge: 86400 * 31, // 31 days
+        sameSite: "lax",
+        secure:
+          typeof window !== "undefined" &&
+          window.location.protocol === "https:",
       });
 
-      window.location = rdr || "/admin/list";
+      window.location = getSafeRedirectPath(rdr);
       return;
     }
   } catch (err) {

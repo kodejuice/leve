@@ -28,9 +28,37 @@ model Article {
   draft           Boolean   @default(true)
   draft_revisions Int       @default(0)
   allow_comments  Boolean   @default(true)
+  comments        Comment[]
 
   @@index([slug])
   @@index([draft, views(sort: Desc)])
   @@index([pub_date(sort: Desc)])
   @@map("articles")
+}
+
+model Comment {
+  id             Int       @id @default(autoincrement())
+  article_slug   String
+  parent_id      Int?
+  author_name    String
+  author_email   String?
+  notify_replies Boolean   @default(true)
+  is_author      Boolean   @default(false)
+  body           String
+  body_html      String
+  upvotes        Int       @default(0)
+  pinned         Boolean   @default(false)
+  hidden         Boolean   @default(false)
+  ip_hash        String?
+  created_at     DateTime  @default(now())
+  updated_at     DateTime  @updatedAt
+
+  article Article   @relation(fields: [article_slug], references: [slug], onDelete: Cascade, onUpdate: Cascade)
+  parent  Comment?  @relation("CommentReplies", fields: [parent_id], references: [id], onDelete: Cascade)
+  replies Comment[] @relation("CommentReplies")
+
+  @@index([article_slug, hidden, pinned(sort: Desc), created_at(sort: Desc)])
+  @@index([parent_id])
+  @@index([ip_hash, created_at(sort: Desc)])
+  @@map("comments")
 }

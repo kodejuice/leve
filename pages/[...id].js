@@ -31,7 +31,7 @@ import { site_details as details } from "../site_config";
 import SignupForm from "../components/home/SignupForm";
 import { getISOString, getPostDate } from "../utils/date";
 import GoBack from "../components/GoBack";
-import { LoadComments, LoadCommentsCount } from "../components/CommentsLoader";
+import CommentSection from "../components/comments/CommentSection";
 
 import PageNotFound from "../components/PageNotFound";
 
@@ -208,7 +208,7 @@ function PostView(props) {
                   </Link>
                 </div>
               )}
-              <Toggle onSwitch={() => reloadCommentThread()} />
+              <Toggle />
             </div>
           </div>
 
@@ -306,43 +306,18 @@ function PostView(props) {
 
             {/* Comments */}
             <div className="post-comments-wrapper" id="comments">
-              {!post.allow_comments ? (
-                post.is_loading ? null : (
-                  <p className="comments-disabled">
-                    <em>Comments are closed for this essay.</em>
-                  </p>
-                )
-              ) : (
-                <div className="comments-box">
-                  <div id="fastcomments-count" className="comments-header">
-                    Discussion
-                  </div>
-                  <div id="fastcomments-widget" />
-                </div>
+              {post.is_loading ? null : (
+                <CommentSection
+                  slug={post.slug}
+                  allowComments={Boolean(post.allow_comments)}
+                />
               )}
             </div>
           </article>
         </div>
       </div>
-
-      <LoadComments elementId="fastcomments-widget" />
-      <LoadCommentsCount
-        elementId="fastcomments-count"
-        urlId={`//${host}/${post.slug}`}
-      />
     </>
   );
-}
-
-// reload comment thread
-function reloadCommentThread() {
-  try {
-    // eslint-disable-next-line no-undef
-    loadComments();
-  } catch (e) {
-    // eslint-disable-next-line no-console
-    console.error(e);
-  }
 }
 
 // this update the `views` property of a post

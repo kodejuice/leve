@@ -20,7 +20,7 @@ import verifyAuth from "../../utils/auth";
 import { addPostToDB, deleteDBPost } from "../../utils/db_requests";
 
 import { site_details as details } from "../../site_config";
-import { LoadCommentsCount } from "../../components/CommentsLoader";
+import { CommentCount } from "../../components/comments/CommentSection";
 
 const QuoteSelect = dynamic(
   () => import("../../components/admin/QuoteSelect"),
@@ -348,13 +348,11 @@ export default function Edit(props) {
                       <div className="row">
                         <div className="col-4">Comments: </div>
                         <div className="col comment-div">
-                          {/* commentcount */}
                           <a
-                            id="fastcomments-count"
                             underline="underline"
                             href={`//${host}/${slug}#comments`}
                           >
-                            comments
+                            <CommentCount slug={slug} />
                           </a>
                         </div>
                       </div>
@@ -628,11 +626,6 @@ export default function Edit(props) {
 
             <br />
           </HeaderWrapper>
-
-          <LoadCommentsCount
-            urlId={`//${host}/${slug}`}
-            elementId="fastcomments-count"
-          />
         </div>
       </HotKeys>
     </HotKeys>
