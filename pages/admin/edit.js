@@ -10,6 +10,7 @@ import Modal from "react-modal";
 import { HotKeys } from "react-hotkeys";
 import ClipLoader from "react-spinners/ClipLoader";
 import { format } from "date-fns";
+import "highlight.js/styles/github.css";
 
 import HeaderWrapper from "../../components/admin/Header";
 import PreviewPost from "../../components/admin/PreviewPost";
@@ -17,6 +18,7 @@ import { WordCount, LineCount, toSlug, getKeywords } from "../../utils";
 
 import { getPost, getTopics } from "../../database/functions";
 import verifyAuth from "../../utils/auth";
+import { computeDraftSecret } from "../../utils/draftPreview";
 import { addPostToDB, deleteDBPost } from "../../utils/db_requests";
 
 import { site_details as details } from "../../site_config";
@@ -34,12 +36,13 @@ let mdParser;
 let Editor = null;
 
 export default function Edit(props) {
-  const { post, url, host, topics } = props;
+  const { post, url, host, topics, draftSecret } = props;
   const isNew = post.slug === null;
 
   // modal states
   const [previewOpen, openPreview] = useState(false);
   const [quotesOpen, openQuotes] = useState(false);
+  const [copiedDraftLink, setCopiedDraftLink] = useState(false);
 
   // post states
   const post_topic = (post.topic || []).join(",");
@@ -173,6 +176,17 @@ export default function Edit(props) {
             ariaHideApp={false}
             isOpen={previewOpen || quotesOpen}
             contentLabel="Modal"
+            style={
+              previewOpen
+                ? {
+                    content: {
+                      background: "var(--bg, #faf7f2)",
+                      padding: "1.5rem 1.5rem 3rem",
+                      border: "1px solid var(--border, #e2dbce)",
+                    },
+                  }
+                : undefined
+            }
           >
             {previewOpen ? (
               <>
@@ -358,11 +372,53 @@ export default function Edit(props) {
                       </div>
                     </>
                   ) : (
-                    <div className="row">
-                      {" "}
-                      <div className="col-4">Revisions:</div>{" "}
-                      <div className="col">{post.draft_revisions | 0} </div>
-                    </div>
+                    <>
+                      <div className="row">
+                        {" "}
+                        <div className="col-4">Revisions:</div>{" "}
+                        <div className="col">{post.draft_revisions | 0} </div>
+                      </div>
+                      {slug && draftSecret ? (
+                        <div className="mt-2 pt-2 border-top">
+                          <div
+                            style={{
+                              fontSize: "12px",
+                              color: "#6c757d",
+                              marginBottom: "4px",
+                            }}
+                          >
+                            Shareable Draft Link (
+                            <code>?draft={draftSecret}</code>):
+                          </div>
+                          <div className="input-group input-group-sm">
+                            <input
+                              type="text"
+                              readOnly
+                              className="form-control"
+                              value={`${url}/${slug}?draft=${draftSecret}`}
+                              onClick={(e) => e.target.select()}
+                            />
+                            <div className="input-group-append">
+                              <button
+                                type="button"
+                                className="btn btn-outline-secondary"
+                                onClick={() => {
+                                  const shareUrl = `${url}/${slug}?draft=${draftSecret}`;
+                                  navigator.clipboard?.writeText(shareUrl);
+                                  setCopiedDraftLink(true);
+                                  setTimeout(
+                                    () => setCopiedDraftLink(false),
+                                    2000
+                                  );
+                                }}
+                              >
+                                {copiedDraftLink ? "Copied" : "Copy"}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ) : null}
+                    </>
                   )}
 
                   {/*publication date*/}
@@ -757,6 +813,7 @@ export async function getServerSideProps(ctx) {
       post_id,
       post: data,
       topics,
+      draftSecret: computeDraftSecret(data),
     },
   };
 }

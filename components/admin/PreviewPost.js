@@ -1,35 +1,56 @@
+/* eslint-disable react/no-danger */
+import readingTime from "reading-time";
 import { site_details as details } from "../../site_config";
+import { getPostDate } from "../../utils/date";
 
-export default function PreviewPost(props) {
-  const { post, content } = props;
+export default function PreviewPost({ post, content }) {
+  const htmlContent = content || "";
+  const stripped = htmlContent.replace(/<[^>]+>/gi, "");
+  const timeToRead = readingTime(stripped);
+
+  const dateSource = post.pub_date || post.creation_date || new Date();
+  const formattedDate = getPostDate(dateSource);
+  const quoteObj = post.postquote || post.post_quote;
 
   return (
-    <div className="home-main mt-5 post-view">
-      <h1 className="post-title"> {post.title} </h1>
-      <p className="info ml-3">
-        <a title="author" className="no-underline">
-          {details.name}
-        </a>
-        ,<span>&lt;</span>
-        <a target="_blank" rel="noreferrer" href={`mailto:${details.email}`}>
-          {details.email}
-        </a>
-        <span>/&gt;</span>
-      </p>
+    <div className="page-wrapper post-page-wrapper preview-post-wrapper">
+      <div className="page-container post-view-container">
+        <article className="post-main-article">
+          <header className="post-header">
+            {post.draft ? (
+              <div
+                className="post-draft-badge"
+                title="This post isn't published yet"
+              >
+                DRAFT
+              </div>
+            ) : null}
 
-      <div className="article">
-        <blockquote className="blockquote text-right mt-4">
-          <p className="mb-0 post-quote">{post.postquote.quote}</p>
-          <footer className="blockquote-footer p-quote">
-            <cite title="Source Title">{post.postquote.author}</cite>
-          </footer>
-        </blockquote>
+            <h1 className="post-main-title">{post.title || "Untitled Post"}</h1>
 
-        <div
-          className="post-content mt-4 visible-text"
-          // eslint-disable-next-line react/no-danger
-          dangerouslySetInnerHTML={{ __html: content }}
-        />
+            <div className="post-meta-byline">
+              <span className="post-author-name">{details.name}</span>
+              <span className="meta-sep">&bull;</span>
+              <time className="post-pub-date">{formattedDate}</time>
+              <span className="meta-sep">&bull;</span>
+              <span className="post-read-time">{timeToRead.text}</span>
+            </div>
+          </header>
+
+          {quoteObj && quoteObj.quote ? (
+            <blockquote className="featured-post-quote">
+              <p className="quote-text">&ldquo;{quoteObj.quote}&rdquo;</p>
+              {quoteObj.author ? (
+                <cite className="quote-cite">&mdash; {quoteObj.author}</cite>
+              ) : null}
+            </blockquote>
+          ) : null}
+
+          <div
+            className="post-content"
+            dangerouslySetInnerHTML={{ __html: htmlContent }}
+          />
+        </article>
       </div>
     </div>
   );

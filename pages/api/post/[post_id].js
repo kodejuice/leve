@@ -9,6 +9,7 @@ import {
   updatePost,
   getPost,
 } from "../../../database/functions";
+import { verifyDraftSecret } from "../../../utils/draftPreview";
 
 const handlers = {};
 const handle = (method, fn) => (handlers[method.toUpperCase()] = fn);
@@ -30,8 +31,15 @@ handle("get", async (req, res, slug) => {
       return res.json({ error: true, msg: "Not found" });
     }
 
-    // update 'views' count
-    if (!(post.slug in cookies)) {
+    const canViewDraft =
+      req.isAuthenticated || verifyDraftSecret(post, req.query.draft);
+
+    if (post.draft === true && !canViewDraft) {
+      return res.status(404).json({ error: true, msg: "Not found" });
+    }
+
+    // update 'views' count only for published posts
+    if (!post.draft && !(post.slug in cookies)) {
       post.views = (post.views || 0) + 1;
       setCookie({ res }, post.slug, "1", {
         path: "/",
@@ -46,9 +54,6 @@ handle("get", async (req, res, slug) => {
     const fields = (__fields + (req.query.include || "")).trim().split(/\s+/);
     const filtered = _.pick(post, fields);
 
-    if (filtered.draft === true && !req.isAuthenticated) {
-      return res.json({ error: true, msg: "Not found" });
-    }
     return res.json(filtered);
   } catch (err) {
     return res.json({ error: true, msg: err.message });
@@ -81,6 +86,16 @@ handle(
       }
 
       const new_post = await createPost(post_id, req.body);
+      if (new_post?.success && typeof res.revalidate === "function") {
+        try {
+          await Promise.all([
+            res.revalidate("/"),
+            res.revalidate(`/${post_id}`),
+          ]);
+        } catch (e) {
+          // ignore revalidation errors
+        }
+      }
       res.json(new_post);
       return resolve();
     })
@@ -103,7 +118,18 @@ handle(
         return resolve();
       }
 
-      res.json(await updatePost(post_id, req.body));
+      const updated = await updatePost(post_id, req.body);
+      if (updated?.success && typeof res.revalidate === "function") {
+        try {
+          await Promise.all([
+            res.revalidate("/"),
+            res.revalidate(`/${post_id}`),
+          ]);
+        } catch (e) {
+          // ignore revalidation errors
+        }
+      }
+      res.json(updated);
       return resolve();
     })
 );

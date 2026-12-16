@@ -655,8 +655,8 @@ input.post-in {
 }
 
 .ReactModal__Content.ReactModal__Content--after-open {
-  background: #f1f1f1 !important;
-  font-size: 19px !important;
+  background: var(--bg, #faf7f2) !important;
+  font-size: 18px !important;
 }
 
 button.btn-danger.close-modal {

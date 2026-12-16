@@ -42,16 +42,77 @@ import PageNotFound from "../components/PageNotFound";
 function PostView(props) {
   const router = useRouter();
 
-  const { id, host, scheme, corrections } = props;
-  let { post } = props;
+  const { id, host, scheme, corrections, isDraftLocked } = props;
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [draftPost, setDraftPost] = useState(null);
+  const [draftStatus, setDraftStatus] = useState(
+    isDraftLocked ? "loading" : "ready"
+  );
 
   useEffect(() => {
     setIsLoggedIn(Boolean(parseCookies(null).__token));
   }, []);
 
   useEffect(() => {
-    if (post?.slug && !parseCookies(null)[post.slug]) {
+    if (!isDraftLocked) {
+      setDraftPost(null);
+      setDraftStatus("ready");
+      return;
+    }
+    if (!router.isReady) return;
+
+    const hasAdminToken = Boolean(parseCookies(null).__token);
+    const draftParam =
+      typeof router.query.draft === "string" ? router.query.draft.trim() : "";
+
+    if (!hasAdminToken && !draftParam) {
+      setDraftStatus("denied");
+      return;
+    }
+
+    let cancelled = false;
+    setDraftStatus("loading");
+
+    const qs = new URLSearchParams({
+      include: "allow_comments creation_date views",
+      ...(draftParam ? { draft: draftParam } : {}),
+    });
+
+    fetch(`/api/post/${encodeURIComponent(id)}?${qs.toString()}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancelled) return;
+        if (!data || data.error) {
+          setDraftStatus("denied");
+          return;
+        }
+        const dateSource = data.pub_date || data.creation_date;
+        const formatted = {
+          ...data,
+          pub_date_iso: getISOString(dateSource),
+          last_modified_iso: getISOString(data.last_modified),
+          pub_date: dateSource ? getPostDate(dateSource) : "Unpublished",
+          last_modified: data.last_modified
+            ? getPostDate(data.last_modified)
+            : null,
+          topic: Array.isArray(data.topic) ? data.topic : [],
+        };
+        setDraftPost(formatted);
+        setDraftStatus("ready");
+      })
+      .catch(() => {
+        if (!cancelled) setDraftStatus("denied");
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isDraftLocked, id, router.isReady, router.query.draft]);
+
+  let post = isDraftLocked ? draftPost : props.post;
+
+  useEffect(() => {
+    if (post?.slug && !post.draft && !parseCookies(null)[post.slug]) {
       update_views(props.id).then((yes) => {
         if (yes) {
           // store cookie so the 'views' field of this post gets updated once
@@ -69,14 +130,11 @@ function PostView(props) {
     return <>{Page[id](props)}</>;
   }
 
-  // page not yet generated
-  // display an incomplete loading page
-  // until getStaticProps() finish running
-  if (router.isFallback) {
+  // page not yet generated or authorized draft loading
+  if (router.isFallback || (isDraftLocked && draftStatus === "loading")) {
     post = getPlaceholder(host);
-  } else if (!post) {
-    // no post data
-    // implies invalid post id, render 404 page
+  } else if (!post || (isDraftLocked && draftStatus === "denied")) {
+    // no post data or unauthorized draft access
     return <PageNotFound id={id} corrections={corrections} />;
   }
 
@@ -436,6 +494,16 @@ export async function getStaticProps(ctx) {
     // no post with slug '${path}'
     return extend(staticProps, {
       props: extend(props, {
+        corrections: await getBestMatch(path),
+      }),
+    });
+  }
+
+  // Never leak draft content into static public HTML; verified client-side via admin token or ?draft={secret}
+  if (data.draft) {
+    return extend(staticProps, {
+      props: extend(props, {
+        isDraftLocked: true,
         corrections: await getBestMatch(path),
       }),
     });
