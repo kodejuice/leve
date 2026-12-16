@@ -318,6 +318,11 @@ module.exports = [
       "It is through science that we prove, but through intuition that we discover.",
   },
   {
+    author: "Henri Poincare",
+    quote:
+      "It is by logic that we prove, but by intuition that we discover. To know how to criticize is good, to know how to create is better",
+  },
+  {
     author: "Albert Einstein",
     quote:
       "The most beautiful thing we can experience is the mysterious. It is the source of all true art and science.",
