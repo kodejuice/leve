@@ -29,7 +29,7 @@ const QuoteSelect = dynamic(
   {
     ssr: false,
     loading: () => <p>Loading...</p>,
-  }
+  },
 );
 
 let mdParser;
@@ -50,7 +50,7 @@ export default function Edit(props) {
   const [title, setTitle] = useState(post.title);
   const [excerpt, setExcerpt] = useState(post.excerpt);
   const [author_email, setAuthorEmail] = useState(
-    post.author_email || details.email
+    post.author_email || details.email,
   );
   const [content, setContent] = useState(post.content);
   const [post_image, setPostImage] = useState(post.post_image);
@@ -135,7 +135,7 @@ export default function Edit(props) {
         setContent(file.content.text);
       });
     },
-    [content, setContent]
+    [content, setContent],
   );
 
   const highlight = post.slug !== null ? { border: "1px solid orange" } : {};
@@ -215,7 +215,7 @@ export default function Edit(props) {
                   keywords={getKeywords(`${content || ""} ${excerpt || ""}`)}
                   fullText_kwrds={getKeywords(
                     `${content || ""} ${excerpt || ""}`,
-                    false
+                    false,
                   )}
                 />
               </>
@@ -302,7 +302,7 @@ export default function Edit(props) {
                         post_data,
                         setSaveState,
                         `//${host}/${slug}`,
-                        url
+                        url,
                       )
                     }
                   >
@@ -387,8 +387,7 @@ export default function Edit(props) {
                               marginBottom: "4px",
                             }}
                           >
-                            Shareable Draft Link (
-                            <code>?draft={draftSecret}</code>):
+                            Shareable Draft Link :
                           </div>
                           <div className="input-group input-group-sm">
                             <input
@@ -408,7 +407,7 @@ export default function Edit(props) {
                                   setCopiedDraftLink(true);
                                   setTimeout(
                                     () => setCopiedDraftLink(false),
-                                    2000
+                                    2000,
                                   );
                                 }}
                               >
@@ -440,7 +439,7 @@ export default function Edit(props) {
                       <div className="col-8">
                         {format(
                           new Date(post.last_modified),
-                          "MMM d, yyyy HH:mm a"
+                          "MMM d, yyyy HH:mm a",
                         )}
                       </div>
                     </div>
