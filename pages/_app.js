@@ -10,6 +10,7 @@ import Router from "next/router";
 import NProgress from "nprogress"; //nprogress module
 import "nprogress/nprogress.css"; //styles of nprogress
 import GoogleAnalytics from "../components/GoogleAnalytics";
+import FestiveSnow from "../components/FestiveSnow";
 
 //Binding events.
 Router.events.on("routeChangeStart", () => NProgress.start());
@@ -27,6 +28,7 @@ export default function MyApp({ Component, pageProps }) {
   return (
     <>
       <Component {...pageProps} />
+      <FestiveSnow />
       <GoogleAnalytics />
     </>
   );
