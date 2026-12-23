@@ -7,6 +7,7 @@ export const site_details = {
     twitter: "https://x.com/sochima_b",
     github: "https://github.com/kodejuice",
     linkedin: "https://linkedin.com/in/sochima",
+    youtube: "https://www.youtube.com/@sochimab",
     rss_url: "/api/rss.xml",
     newsletter: "https://follow.it/sochima-biereagu?leanpub",
     google_scholar:
