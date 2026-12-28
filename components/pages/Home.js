@@ -37,8 +37,7 @@ export default function Home(props) {
           <section className="intro-hero">
             <p className="hero-lead">
               Engineer and research scientist turning first-principles discovery
-              into real-world technology. Committed to disciplined execution and
-              the pursuit of truth.
+              into real-world technology.
             </p>
             <div className="hero-quick-links">
               <Link href="/about">
