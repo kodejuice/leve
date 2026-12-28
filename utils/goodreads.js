@@ -329,32 +329,46 @@ export async function getBookShelves(forceRefresh = false) {
     const currentYear = new Date().getFullYear();
     const prevYear = currentYear - 1;
 
-    // Check profile (for currently-reading), favorites widget (for live favorites shelf), and recent years (for newly finished books)
-    const [profileHtml, favWidgetHtml, currentYearHtml, prevYearHtml] =
-      await Promise.all([
-        fetchGoodreadsProfile(userId),
-        fetchGoodreadsProfile(
-          userId,
-          0,
-          `/review/custom_widget/${userId}?shelf=favorites&num_books=100&sort=date_added&order=d`
-        ),
-        fetchGoodreadsProfile(
-          userId,
-          0,
-          `/user/year_in_books/${currentYear}/${userId}`
-        ),
-        fetchGoodreadsProfile(
-          userId,
-          0,
-          `/user/year_in_books/${prevYear}/${userId}`
-        ),
-      ]);
+    // Check profile, currently-reading grid widget (bypassing profile 202 challenges), favorites widget, and recent years
+    const [
+      profileHtml,
+      crWidgetHtml,
+      favWidgetHtml,
+      currentYearHtml,
+      prevYearHtml,
+    ] = await Promise.all([
+      fetchGoodreadsProfile(userId),
+      fetchGoodreadsProfile(
+        userId,
+        0,
+        `/review/grid_widget/${userId}?shelf=currently-reading&num_books=20`
+      ),
+      fetchGoodreadsProfile(
+        userId,
+        0,
+        `/review/custom_widget/${userId}?shelf=favorites&num_books=100&sort=date_added&order=d`
+      ),
+      fetchGoodreadsProfile(
+        userId,
+        0,
+        `/user/year_in_books/${currentYear}/${userId}`
+      ),
+      fetchGoodreadsProfile(
+        userId,
+        0,
+        `/user/year_in_books/${prevYear}/${userId}`
+      ),
+    ]);
 
     const parsed = parseProfileBooks(profileHtml) || {
       "currently-reading": [],
       read: [],
     };
     const favWidgetBooks = parseWidgetBooks(favWidgetHtml);
+    const crWidgetBooks = parseWidgetBooks(crWidgetHtml).map((b) => ({
+      ...b,
+      user_shelves: ["currently-reading"],
+    }));
 
     // Existing curated favorites from diskData MUST NEVER be wiped or un-favorited
     const existingFavIdSet = new Set(
@@ -416,10 +430,35 @@ export async function getBookShelves(forceRefresh = false) {
     // C. Include any newly favorited books not yet present in year_in_books or disk cache
     favWidgetBooks.forEach((b) => appendBook(b, true));
 
-    const currentlyReading =
-      parsed["currently-reading"]?.length > 0
-        ? parsed["currently-reading"]
-        : diskData?.["currently-reading"] || [];
+    // Enrich currently-reading from grid_widget when /user/show returns 202 bot challenge
+    let currentlyReading = [];
+    if (parsed["currently-reading"]?.length > 0) {
+      currentlyReading = parsed["currently-reading"];
+    } else if (crWidgetBooks.length > 0) {
+      const knownAuthorsById = new Map();
+      const knownAuthorsByTitle = new Map();
+      [
+        ...(diskData?.["currently-reading"] || []),
+        ...(diskData?.read || []),
+      ].forEach((b) => {
+        if (b?.author_name) {
+          if (b.book_id) knownAuthorsById.set(String(b.book_id), b.author_name);
+          if (b.title)
+            knownAuthorsByTitle.set(normalizeTitle(b.title), b.author_name);
+        }
+      });
+
+      currentlyReading = crWidgetBooks.map((b) => ({
+        ...b,
+        author_name:
+          b.author_name ||
+          knownAuthorsById.get(String(b.book_id)) ||
+          knownAuthorsByTitle.get(normalizeTitle(b.title)) ||
+          "",
+      }));
+    } else {
+      currentlyReading = diskData?.["currently-reading"] || [];
+    }
 
     const result = {
       "currently-reading": currentlyReading,

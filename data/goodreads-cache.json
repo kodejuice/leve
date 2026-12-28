@@ -1,11 +1,19 @@
 {
-  "timestamp": 1798031139797,
+  "timestamp": 1798451819836,
   "shelves": {
     "currently-reading": [
       {
         "book_id": "1462584",
         "title": "The Midas Touch: A Balanced Approach to Biblical Prosperity",
         "author_name": "Kenneth E. Hagin",
+        "user_shelves": [
+          "currently-reading"
+        ]
+      },
+      {
+        "book_id": "28815",
+        "title": "Influence: The Psychology of Persuasion",
+        "author_name": "Robert Cialdini",
         "user_shelves": [
           "currently-reading"
         ]
@@ -55,14 +63,6 @@
         ]
       },
       {
-        "book_id": "1199913",
-        "title": "The Triumphant Church",
-        "author_name": "Kenneth E. Hagin",
-        "user_shelves": [
-          "read"
-        ]
-      },
-      {
         "book_id": "131350638",
         "title": "Love the Way to Victory",
         "author_name": "Kenneth E. Hagin Sr.",
@@ -75,6 +75,22 @@
         "book_id": "34460583",
         "title": "Building a StoryBrand",
         "author_name": "Donald Miller",
+        "user_shelves": [
+          "read"
+        ]
+      },
+      {
+        "book_id": "1199913",
+        "title": "The Triumphant Church",
+        "author_name": "Kenneth E. Hagin",
+        "user_shelves": [
+          "read"
+        ]
+      },
+      {
+        "book_id": "13629",
+        "title": "The Mythical Man-Month",
+        "author_name": "Frederick P. Brooks Jr.",
         "user_shelves": [
           "read"
         ]
@@ -302,7 +318,8 @@
         "title": "The Testament of the Twelve Patriarchs",
         "author_name": "R.H. Charles",
         "user_shelves": [
-          "read"
+          "read",
+          "favorites"
         ]
       },
       {
@@ -656,7 +673,8 @@
         "title": "CSS: The Missing Manual",
         "author_name": "David Sawyer McFarland",
         "user_shelves": [
-          "read"
+          "read",
+          "favorites"
         ]
       },
       {
@@ -672,7 +690,8 @@
         "title": "JavaScript: The Good Parts",
         "author_name": "Douglas Crockford",
         "user_shelves": [
-          "read"
+          "read",
+          "favorites"
         ]
       },
       {

@@ -20,7 +20,9 @@ function ShelfItem({ data }) {
             {data.title}
           </a>
         </h4>
-        <span className="book-author">by {data.author_name}</span>
+        {data.author_name && (
+          <span className="book-author">by {data.author_name}</span>
+        )}
       </div>
       <a
         rel="noreferrer"
