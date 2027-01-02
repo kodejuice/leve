@@ -45,6 +45,7 @@ function PostView(props) {
   const { id, host, scheme, corrections, isDraftLocked } = props;
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [draftPost, setDraftPost] = useState(null);
+  const [liveStats, setLiveStats] = useState(null);
   const [draftStatus, setDraftStatus] = useState(
     isDraftLocked ? "loading" : "ready"
   );
@@ -111,19 +112,69 @@ function PostView(props) {
 
   let post = isDraftLocked ? draftPost : props.post;
 
+  // Fetch admin-only unique_views immediately when signed in (without bumping views)
   useEffect(() => {
-    if (post?.slug && !post.draft && !parseCookies(null)[post.slug]) {
-      update_views(props.id).then((yes) => {
-        if (yes) {
-          // store cookie so the 'views' field of this post gets updated once
-          setCookie(null, post.slug, "1", {
-            path: "/",
-            maxAge: 86400 * 62 /* 62 days */,
+    if (!isLoggedIn || !post?.slug || post.draft) return undefined;
+    let cancelled = false;
+    fetch(
+      `/api/post/${encodeURIComponent(
+        post.slug
+      )}?stats_only=1&include=views%20unique_views`
+    )
+      .then((r) => r.json())
+      .then((data) => {
+        if (!cancelled && data && !data.error) {
+          setLiveStats({
+            views: Number(data.views || 0),
+            unique_views:
+              typeof data.unique_views === "number" ? data.unique_views : null,
           });
         }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoggedIn, post?.slug, post?.draft]);
+
+  // YouTube-style engaged view tracking (5s dwell time, 24h view cookie, 1y unique cookie)
+  useEffect(() => {
+    if (!post?.slug || post.draft) return undefined;
+    const cookies = parseCookies(null);
+    const hasViewCookie = Boolean(cookies[post.slug]);
+    const hasUniqueCookie = Boolean(cookies[`uniq_${post.slug}`]);
+    if (hasViewCookie && hasUniqueCookie) return undefined;
+
+    const timer = setTimeout(() => {
+      update_views(post.slug).then((data) => {
+        if (!data) return;
+        const nextCookies = parseCookies(null);
+        if (!nextCookies[post.slug]) {
+          setCookie(null, post.slug, "1", {
+            path: "/",
+            maxAge: 86400 /* 24 hours */,
+            sameSite: "lax",
+          });
+        }
+        if (!nextCookies[`uniq_${post.slug}`]) {
+          setCookie(null, `uniq_${post.slug}`, "1", {
+            path: "/",
+            maxAge: 86400 * 365 /* 1 year */,
+            sameSite: "lax",
+          });
+        }
+        setLiveStats((prev) => ({
+          views: typeof data.views === "number" ? data.views : prev?.views,
+          unique_views:
+            typeof data.unique_views === "number"
+              ? data.unique_views
+              : prev?.unique_views,
+        }));
       });
-    }
-  });
+    }, 5000);
+
+    return () => clearTimeout(timer);
+  }, [post?.slug, post?.draft]);
 
   // a site page?
   if (sitePages.has(id)) {
@@ -147,7 +198,12 @@ function PostView(props) {
     ? "Post doesn't exist"
     : `${post.excerpt}, By: ${post.author}`;
 
-  const post_views = post.views | 0;
+  const post_views =
+    (typeof liveStats?.views === "number" ? liveStats.views : post.views) | 0;
+  const post_unique_views =
+    isLoggedIn && typeof liveStats?.unique_views === "number"
+      ? liveStats.unique_views
+      : null;
 
   const post_content = post.html_content;
   const stripped_content = post_content.replace(/<[^>]+>/gi, ""); // remove tags
@@ -298,12 +354,23 @@ function PostView(props) {
                     <span className="post-read-time">{timeToRead.text}</span>
                   </>
                 )}
-                {post.views ? (
+                {post_views ? (
                   <>
                     <span className="meta-sep">&bull;</span>
                     <span className="post-view-count">
                       {HRNumbers.toHumanString(post_views)} views
                     </span>
+                    {post_unique_views !== null ? (
+                      <>
+                        <span className="meta-sep">&bull;</span>
+                        <span
+                          className="post-view-count"
+                          title="Visible only to signed-in admins"
+                        >
+                          {HRNumbers.toHumanString(post_unique_views)} unique
+                        </span>
+                      </>
+                    ) : null}
                   </>
                 ) : null}
               </div>
@@ -381,15 +448,16 @@ function PostView(props) {
 // this update the `views` property of a post
 // in the database
 async function update_views(slug) {
-  if (!slug) return false;
+  if (!slug) return null;
   try {
-    const url = `/api/post/${slug}`;
-    await fetch(url, {
-      headers: { cookie: parseCookies(null) },
-    });
-    return true;
+    const res = await fetch(
+      `/api/post/${encodeURIComponent(slug)}?include=views%20unique_views`
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data && !data.error ? data : null;
   } catch (err) {
-    return false;
+    return null;
   }
 }
 
@@ -517,10 +585,9 @@ export async function getStaticProps(ctx) {
   data.pub_date = getPostDate(data.pub_date);
   data.last_modified = getPostDate(data.last_modified);
 
-  // remove markdown content, we don't need it here, we'll use
-  // html_content instead if we dont do this, the HTML source
-  //  will be bloated and take longer to load
+  // remove markdown content and admin-only unique_views from public static HTML
   data.content = null;
+  delete data.unique_views;
 
   return extend(staticProps, {
     props: extend(props, {

@@ -57,6 +57,7 @@ function formatArticle(a) {
       : null,
     next_post: a.next_post || null,
     views: Number(a.views || 0),
+    unique_views: Number(a.unique_views || 0),
     draft: Boolean(a.draft),
     draft_revisions: Number(a.draft_revisions || 0),
     allow_comments:

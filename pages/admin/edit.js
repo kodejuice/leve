@@ -360,6 +360,10 @@ export default function Edit(props) {
                         <div className="col">{post.views | 0}</div>{" "}
                       </div>
                       <div className="row">
+                        <div className="col-4">Unique: </div>{" "}
+                        <div className="col">{post.unique_views | 0}</div>{" "}
+                      </div>
+                      <div className="row">
                         <div className="col-4">Comments: </div>
                         <div className="col comment-div">
                           <a

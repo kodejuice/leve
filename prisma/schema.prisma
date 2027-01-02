@@ -25,6 +25,7 @@ model Article {
   last_modified   DateTime? @default(now())
   next_post       Json?
   views           Int       @default(0)
+  unique_views    Int       @default(0)
   draft           Boolean   @default(true)
   draft_revisions Int       @default(0)
   allow_comments  Boolean   @default(true)

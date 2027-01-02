@@ -38,21 +38,50 @@ handle("get", async (req, res, slug) => {
       return res.status(404).json({ error: true, msg: "Not found" });
     }
 
-    // update 'views' count only for published posts
-    if (!post.draft && !(post.slug in cookies)) {
-      post.views = (post.views || 0) + 1;
-      setCookie({ res }, post.slug, "1", {
-        path: "/",
-        maxAge: 86400 * 31, // 31 days
-      });
-      await prisma.article.update({
-        where: { slug: post.slug },
-        data: { views: { increment: 1 } },
-      });
+    // Update view counters only for published posts (and not on stats_only reads)
+    const statsOnly = req.query.stats_only === "1";
+    if (!post.draft && !statsOnly) {
+      const uniqCookieKey = `uniq_${post.slug}`;
+      const needsViewInc = !(post.slug in cookies);
+      const needsUniqueInc = !(uniqCookieKey in cookies);
+
+      const updateData = {};
+      if (needsViewInc) {
+        updateData.views = { increment: 1 };
+        post.views = (post.views || 0) + 1;
+        setCookie({ res }, post.slug, "1", {
+          path: "/",
+          maxAge: 86400, // 24 hours (YouTube-style repeat visits count next day)
+          sameSite: "lax",
+        });
+      }
+      if (needsUniqueInc) {
+        updateData.unique_views = { increment: 1 };
+        post.unique_views = (post.unique_views || 0) + 1;
+        setCookie({ res }, uniqCookieKey, "1", {
+          path: "/",
+          maxAge: 86400 * 365, // 1 year per unique browser
+          sameSite: "lax",
+        });
+      }
+
+      if (Object.keys(updateData).length > 0) {
+        await prisma.article.update({
+          where: { slug: post.slug },
+          data: updateData,
+        });
+      }
     }
 
-    const fields = (__fields + (req.query.include || "")).trim().split(/\s+/);
-    const filtered = _.pick(post, fields);
+    const rawFields = (__fields + (req.query.include || ""))
+      .trim()
+      .split(/\s+/)
+      .filter((f) => f !== "unique_views" || req.isAuthenticated);
+    const filtered = _.pick(post, rawFields);
+
+    if (!req.isAuthenticated) {
+      delete filtered.unique_views;
+    }
 
     return res.json(filtered);
   } catch (err) {
